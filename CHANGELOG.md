@@ -7,6 +7,9 @@ Versions follow these rules:
 
 After installing a new version, say "update my job search tracker" in a new chat to bring an existing tracker page and its scheduled refresh up to date. Your data is kept.
 
+## 0.15.2
+- Answer bank adds a residency or citizenship-status answer, with which option to pick on forms.
+
 ## 0.15.1
 - Answer bank adds name, email, country, work address, name pronunciation, in-office and timeline questions.
 - Filling a form notes every question that isn't company-specific in the answer bank for next time.

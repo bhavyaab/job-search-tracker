@@ -11,7 +11,7 @@ The user's rule: Claude never submits an application, never applies on their beh
 
 - The tracker is the user's "Job search tracker" artifact (find it with the Artifact tool's `list` action, or a link they give).
 - Roles are in its `jobs` collection (company, role, apply, answer, ratedWith).
-- Saved answers are private to the user, in collection `data/users/me`, doc `answers`, as `{values: {key: text}, updated}`. Keys: firstName, lastName, email, phone, country, location, workAddress, pronunciation, website, inOffice, timeline, resumeFile (where the resume file is on the user's computer, e.g. C:\Users\name\Documents\Resume.pdf), linkedin, github, portfolio, phone, location, workAuth, sponsorship, notice, startDate, relocate, workStyle, salary, heardFrom, years, project, challenge, leaving, cover. Read and write them with ArtifactData.
+- Saved answers are private to the user, in collection `data/users/me`, doc `answers`, as `{values: {key: text}, updated}`. Keys: firstName, lastName, email, phone, country, location, workAddress, pronunciation, website, inOffice, timeline, residency (how to answer residency or citizenship-status questions and which option to pick), resumeFile (where the resume file is on the user's computer, e.g. C:\Users\name\Documents\Resume.pdf), linkedin, github, portfolio, phone, location, workAuth, sponsorship, notice, startDate, relocate, workStyle, salary, heardFrom, years, project, challenge, leaving, cover. Read and write them with ArtifactData.
 - Resumes are in the `resumes` collection; use the one the role was rated against.
 
 ## Fill an application
