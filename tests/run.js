@@ -27,10 +27,10 @@ function mock(state,opt){ // runs inside the page before its script
   const L={cols:{},cfg:[]};window.__log=[];window.__calls=[];
   const snapCol=n=>({docs:Object.entries(S.cols[n]).map(([id,d])=>({id,data:()=>({...d})}))});
   const snapCfg=()=>({exists:!!S.cfg,data:()=>JSON.parse(JSON.stringify(S.cfg||{}))});
-  const emitCol=n=>(L.cols[n]||[]).forEach(cb=>setTimeout(()=>cb(snapCol(n)),5));
+  const emitCol=n=>(L.cols[n]||[]).forEach(cb=>setTimeout(()=>cb(snapCol(n)),5));if(state.answers){S.cols['data/users/u_test']={answers:{values:state.answers}}}
   const emitCfg=()=>L.cfg.forEach(cb=>setTimeout(()=>cb(snapCfg()),5));
-  const doc=p=>{const [c,id]=p.split('/');const isCfg=p==='config/settings';return{
-    onSnapshot(cb){if(isCfg){L.cfg.push(cb);setTimeout(()=>cb(snapCfg()),15)}return()=>{}},
+  const doc=p=>{const parts=p.split('/'),id=parts.pop(),c=parts.join('/');S.cols[c]=S.cols[c]||{};const isCfg=p==='config/settings';return{
+    onSnapshot(cb){if(isCfg){L.cfg.push(cb);setTimeout(()=>cb(snapCfg()),15)}else{const snap=()=>({exists:!!S.cols[c][id],data:()=>({...(S.cols[c][id]||{})})});(L.cols[c]=L.cols[c]||[]).push(()=>cb(snap()));setTimeout(()=>cb(snap()),15)}return()=>{}},
     async update(patch){__log.push(['update',p,patch]);if(isCfg){S.cfg={...(S.cfg||{}),...patch};emitCfg()}else{S.cols[c][id]={...S.cols[c][id],...patch};emitCol(c)}},
     async delete(){__log.push(['delete',p]);if(!isCfg){delete S.cols[c][id];emitCol(c)}},
     async set(d){__log.push(['set',p,d]);if(isCfg){S.cfg={...d};emitCfg()}else{S.cols[c][id]={...d};emitCol(c)}}}};
@@ -40,7 +40,7 @@ function mock(state,opt){ // runs inside the page before its script
   const mcp={async listTools(){if(opt.listErr)throw{code:opt.listErr,message:'x'};return{servers:opt.noServer?[]:[{server:'Claude Code Remote',authStatus:'connected',tools}]}},
     async callTool(s,t,i){__calls.push([t,i]);if(opt.fail&&opt.fail[t])throw{code:opt.fail[t],message:'boom'};return{payload:{}}}};
   const assets={async upload(f){__log.push(['upload',f.name]);return{id:'asset9',url:'/_blob/asset9'}}};
-  window.claude={use:async n=>n==='db'?db:n==='user'?{can:async()=>!opt.readOnly,isOwner:()=>true}:n==='mcp'?(opt.noMcp?null:mcp):n==='assets'?assets:null};
+  window.claude={use:async n=>n==='db'?db:n==='user'?{can:async()=>!opt.readOnly,isOwner:()=>true,id:async()=>'u_test'}:n==='mcp'?(opt.noMcp?null:mcp):n==='assets'?assets:null};
   if(opt.libs){ // test doubles for the PDF and Word libraries the page loads from a CDN
     window.pdfjsLib={GlobalWorkerOptions:{},getDocument:()=>({promise:Promise.resolve({numPages:2,getPage:async i=>({
       getTextContent:async()=>({items:[{str:'Page '+i+' text'}]}),getViewport:({scale})=>({width:600*scale,height:800*scale}),
@@ -52,7 +52,7 @@ function mock(state,opt){ // runs inside the page before its script
 // Arrange: a fresh browser context per test, with its own in-memory data and coverage recording.
 let COV=null; // per-page coverage accumulator
 async function open(b,file,state,opt={},vp={width:1100,height:900},scheme='light'){
-  const ctx=await b.newContext({viewport:vp,timezoneId:'America/Los_Angeles',colorScheme:scheme});
+  const ctx=await b.newContext({viewport:vp,timezoneId:'America/Los_Angeles',colorScheme:scheme,...(opt.ua?{userAgent:opt.ua}:{})});
   await ctx.grantPermissions(['clipboard-read','clipboard-write'],{origin:'http://localhost:5173'});
   const p=await ctx.newPage();p.setDefaultTimeout(5000);p.__errs=[];p.on('pageerror',e=>p.__errs.push(e.message));
   await p.route(/fonts\.(googleapis|gstatic)/,r=>r.abort());
@@ -316,6 +316,19 @@ t('Alert: Refresh now was pressed long ago and never finished',async(b,f)=>{cons
 t('Alert: the last refresh had to fix many bad rows',async(b,f)=>{const s=st();s.cfg.lastRunAt=new Date().toISOString();s.runs=[RUN(1,{fixed:7})];const p=await open(b,f,s);
   ok(/fix 7 bad rows/.test(await txt(p,'#alarm')),'text');return p},'mine');
 t('[plugin] Plugin pages have no health log or alerts (those are only on the owner\'s page)',async(b,f)=>{const p=await open(b,f,st());await openCfg(p);ok(!(await p.$('#healthBox'))&&!(await p.$('#alarm')),'health UI present');return p},'plugin');
+// ---------- Application answers and Fill application ----------
+const DESKTOP_UA='Mozilla/5.0 (Macintosh; Intel Mac OS X 14_0) AppleWebKit/537.36 (KHTML, like Gecko) Claude/1.2.0 Chrome/128.0.0.0 Electron/32.0.0 Safari/537.36';
+t('Application answers: saved privately, shown again, and each one can be copied',async(b,f)=>{const s=st();s.answers={github:'https://github.com/jane'};const p=await open(b,f,s);await openCfg(p);await p.click('#ansBox summary');
+  ok(await p.$eval('#qa-github',e=>e.value)==='https://github.com/jane','saved value not shown');await p.fill('#qa-salary','$200k');await p.click('#ansSave');await p.waitForTimeout(150);
+  const u=(await log(p)).find(x=>x[0]==='set'&&x[1]==='data/users/u_test/answers');ok(u&&u[2].values.salary==='$200k'&&u[2].values.github,'saved to '+JSON.stringify(u));ok(/Only you can see/.test(await txt(p,'#ansStatus')),'status');
+  await p.click('[data-qcopy=salary]');await p.waitForTimeout(80);ok(await p.evaluate(()=>navigator.clipboard.readText())==='$200k','copy');return p});
+t('Application answers are hidden from someone with view-only access',async(b,f)=>{const p=await open(b,f,st(),{readOnly:true});ok(!(await vis(p,'#ansBox')),'shown');return p});
+t('Fill application shows only in the desktop app, on roles not yet applied with a good link, and copies the request',async(b,f)=>{
+  const js=[...JOBS.filter(j=>j.id!=='d1'),job({id:'d1',apply:'https://www.linkedin.com/jobs/search/?keywords=x'})];const p=await open(b,f,st(FULL_CFG,js),{ua:DESKTOP_UA});
+  ok(await p.$('tr[data-id="d2"] [data-act=fillapp]'),'missing on a good role');ok(!(await p.$('tr[data-id="d1"] [data-act=fillapp]')),'shown on a Check link role');
+  await p.click('tr[data-id="d2"] [data-act=fillapp]');await p.waitForTimeout(100);const c=await p.evaluate(()=>navigator.clipboard.readText());ok(/^fill the application for .+ at .+ from my answers$/.test(c),'clipboard: '+c);
+  ok(/Copied/.test(await txt(p,'tr[data-id="d2"] [data-act=fillapp]')),'label');ok(!(await log(p)).some(x=>x[1]==='jobs/d2'),'changed the role');return p});
+t('Fill application is not shown in a regular browser',async(b,f)=>{const p=await open(b,f,st());ok(!(await p.$('[data-act=fillapp]')),'shown');return p});
 t('Settings lists saved resumes and shows which is master and which is for target roles',async(b,f)=>{const s=st();s.cfg.targetResume='r2';s.resumes=[RESUME,{id:'r2',name:'FDE.pdf',assetId:'a2',uploaded:'2026-12-11',text:'x'}];const p=await open(b,f,s);await openCfg(p);
   ok(await p.$$eval('#rlItems .rli',e=>e.length)===2,'count');ok(/\(2\)/.test(await txt(p,'#rlSum')),'sum');const t=await txt(p,'#rlItems');ok(/Master resume/.test(t)&&/Target role resume/.test(t),'labels: '+t);
   ok(/target roles against FDE\.pdf/.test(await txt(p,'#resLine')),'res line');return p});

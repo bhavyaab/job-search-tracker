@@ -7,6 +7,11 @@ Versions follow these rules:
 
 After installing a new version, say "update my job search tracker" in a new chat to bring an existing tracker page and its scheduled refresh up to date. Your data is kept.
 
+## 0.15.0
+- Application answers: a private answer bank in Settings (only the person who saves it can read it), with a Copy link on each answer, including where the resume file is on their computer.
+- Fill application: in the Claude desktop app, roles not yet applied with a good link get a Fill application link that copies the request to paste into a chat.
+- New skill: fills an application form in the browser from the answer bank and the role's answer, shows every field first, attaches the resume when the browser allows, and never submits.
+
 ## 0.14.1
 - The refresh health log and alerts are now only on the owner's own tracker, not in the plugin. Plugin refreshes keep the self-check but no longer log runs.
 
