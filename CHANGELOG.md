@@ -7,6 +7,12 @@ Versions follow these rules:
 
 After installing a new version, say "update my job search tracker" in a new chat to bring an existing tracker page and its scheduled refresh up to date. Your data is kept.
 
+## 0.14.0
+- Refresh health log: every refresh records what it looked at, added, rejected and couldn't read; the page shows the last 10 under Settings → Refresh health.
+- Alerts at the top of the page when something keeps failing: a site unreadable 3 refreshes in a row, 4 refreshes with nothing added, a schedule that stopped running, Refresh now that never finished, or many bad rows fixed.
+- Self-check at the end of each refresh repairs or removes bad rows (missing fields, bad links, duplicates).
+- When a refresh needs attention, its notification starts with "Needs attention:".
+
 ## 0.13.0
 - The page shows its version at the bottom, and the refresh instructions carry a version stamp, so "update my job search tracker" updates only what is out of date.
 - Tests exit with an error when any test fails, for automatic checks.

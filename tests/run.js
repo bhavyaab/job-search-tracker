@@ -23,7 +23,7 @@ const JOBS=[
   job({id:'x1',role:'Platform Engineer',company:'Read AI',applied:'Rejected',rejectedOn:'2026-12-01',rejectedStage:'Technical'})];
 
 function mock(state,opt){ // runs inside the page before its script
-  const S={cfg:state.cfg,cols:{jobs:{},resumes:{}}};state.jobs.forEach(j=>S.cols.jobs[j.id]={...j});state.resumes.forEach(r=>S.cols.resumes[r.id]={...r});
+  const S={cfg:state.cfg,cols:{jobs:{},resumes:{},runs:{}}};(state.runs||[]).forEach(r=>S.cols.runs[r.id]={...r});state.jobs.forEach(j=>S.cols.jobs[j.id]={...j});state.resumes.forEach(r=>S.cols.resumes[r.id]={...r});
   const L={cols:{},cfg:[]};window.__log=[];window.__calls=[];
   const snapCol=n=>({docs:Object.entries(S.cols[n]).map(([id,d])=>({id,data:()=>({...d})}))});
   const snapCfg=()=>({exists:!!S.cfg,data:()=>JSON.parse(JSON.stringify(S.cfg||{}))});
@@ -297,6 +297,24 @@ t('Links that are search pages or job boards show "Check link"; good links and L
   const p=await open(b,f,st(FULL_CFG,js));
   ok(/Check link/.test(await txt(p,'tr[data-id="d1"]')),'search page not flagged');ok(/Check link/.test(await txt(p,'tr[data-id="d4"]')),'aggregator not flagged');
   ok(!/Check link/.test(await txt(p,'tr[data-id="d2"]')),'good link flagged');ok(/LinkedIn, not verified/.test(await txt(p,'tr[data-id="d3"]')),'LinkedIn note missing');return p});
+// ---------- Refresh health and alerts ----------
+const RUN=(n,o={})=>({id:'run'+n,at:new Date(Date.now()-n*864e5).toISOString(),how:'schedule',version:'0.13.0',scanned:{OpenAI:40,'open roles':20},added:{dream:1,remote:2},linksRejected:1,linksClosed:0,unreadable:[],fixed:0,ok:true,...o});
+t('Refresh health: with no runs yet it says so, and shows no alert',async(b,f)=>{const s=st();s.cfg.lastRunAt=new Date().toISOString();const p=await open(b,f,s);await openCfg(p);await p.click('#healthBox summary');
+  ok(/No refresh has been recorded yet/.test(await txt(p,'#hList')),'empty text');ok(!(await vis(p,'#alarm')),'alarm shown');return p});
+t('Refresh health lists recent runs, newest first, with what each one did',async(b,f)=>{const s=st();s.cfg.lastRunAt=new Date().toISOString();s.runs=[RUN(2),RUN(1,{ok:false,note:'Google timed out',unreadable:['Google']})];const p=await open(b,f,s);await openCfg(p);await p.click('#healthBox summary');
+  ok(await p.$$eval('#hList tbody tr',e=>e.length)===2,'rows');ok(await p.$('#hList tbody tr:first-child.hbad'),'bad run not first/marked');const t=await txt(p,'#hList tbody tr:first-child');ok(/60/.test(t)&&/1 dream, 2 open/.test(t)&&/Google unreadable/.test(t),'row: '+t);
+  ok(/1 alert/.test(await txt(p,'#hSum')),'summary: '+await txt(p,'#hSum'));return p});
+t('Alert: a site unreadable 3 runs in a row, and See refresh health opens the log',async(b,f)=>{const s=st();s.cfg.lastRunAt=new Date().toISOString();s.runs=[1,2,3].map(n=>RUN(n,{unreadable:['Microsoft']}));const p=await open(b,f,s);
+  ok(await vis(p,'#alarm'),'no alarm');ok(/Microsoft couldn't be read in the last 3 refreshes/.test(await txt(p,'#alarm')),'text');await p.click('#alarmGo');await p.waitForTimeout(200);
+  ok(await p.$eval('#cfg',e=>e.open)&&await p.$eval('#healthBox',e=>e.open),'log not opened');return p});
+t('Alert: 4 refreshes in a row added nothing',async(b,f)=>{const s=st();s.cfg.lastRunAt=new Date().toISOString();s.runs=[1,2,3,4].map(n=>RUN(n,{added:{dream:0,remote:0}}));const p=await open(b,f,s);
+  ok(/last 4 refreshes added no new roles/.test(await txt(p,'#alarm')),'text');return p});
+t('Alert: the schedule is on but no refresh has finished for days',async(b,f)=>{const s=st();s.cfg.schedule={time:'09:00',freq:'weekdays',tz:'America/Los_Angeles'};s.cfg.lastRunAt=new Date(Date.now()-6*864e5).toISOString();const p=await open(b,f,s);
+  ok(/No refresh has finished since/.test(await txt(p,'#alarm')),'text: '+await txt(p,'#alarm'));return p});
+t('Alert: Refresh now was pressed long ago and never finished',async(b,f)=>{const s=st();s.cfg.lastRunAt=new Date(Date.now()-864e5).toISOString();s.cfg.refreshRequestedAt=new Date(Date.now()-2*3600e3).toISOString();const p=await open(b,f,s);
+  ok(/Refresh now was pressed/.test(await txt(p,'#alarm')),'text');return p});
+t('Alert: the last refresh had to fix many bad rows',async(b,f)=>{const s=st();s.cfg.lastRunAt=new Date().toISOString();s.runs=[RUN(1,{fixed:7})];const p=await open(b,f,s);
+  ok(/fix 7 bad rows/.test(await txt(p,'#alarm')),'text');return p});
 t('Settings lists saved resumes and shows which is master and which is for target roles',async(b,f)=>{const s=st();s.cfg.targetResume='r2';s.resumes=[RESUME,{id:'r2',name:'FDE.pdf',assetId:'a2',uploaded:'2026-12-11',text:'x'}];const p=await open(b,f,s);await openCfg(p);
   ok(await p.$$eval('#rlItems .rli',e=>e.length)===2,'count');ok(/\(2\)/.test(await txt(p,'#rlSum')),'sum');const t=await txt(p,'#rlItems');ok(/Master resume/.test(t)&&/Target role resume/.test(t),'labels: '+t);
   ok(/target roles against FDE\.pdf/.test(await txt(p,'#resLine')),'res line');return p});
