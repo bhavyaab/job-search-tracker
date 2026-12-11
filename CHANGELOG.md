@@ -7,6 +7,11 @@ Versions follow these rules:
 
 After installing a new version, say "update my job search tracker" in a new chat to bring an existing tracker page and its scheduled refresh up to date. Your data is kept.
 
+## 0.15.1
+- Answer bank adds name, email, country, work address, name pronunciation, in-office and timeline questions.
+- Filling a form notes every question that isn't company-specific in the answer bank for next time.
+- Start date is kept as a rule; forms get only the calculated date.
+
 ## 0.15.0
 - Application answers: a private answer bank in Settings (only the person who saves it can read it), with a Copy link on each answer, including where the resume file is on their computer.
 - Fill application: in the Claude desktop app, roles not yet applied with a good link get a Fill application link that copies the request to paste into a chat.

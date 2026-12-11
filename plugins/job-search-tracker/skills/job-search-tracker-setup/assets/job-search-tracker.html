@@ -371,7 +371,7 @@ tr.flash>td{animation:flash 2.2s ease}
     </details>
     </div>
   </div>
-<p class="ver" id="appVer">Job search tracker v0.15.0</p>
+<p class="ver" id="appVer">Job search tracker v0.15.1</p>
 </main>
 <div id="fly" hidden role="tooltip"></div>
 
@@ -599,9 +599,9 @@ const fillBtn=(j,ap)=>IS_DESKTOP&&canWrite&&ap==='Not applied'&&okUrl(j.apply)&&
 document.addEventListener('click',async e=>{const b=e.target.closest('[data-act=fillapp]');if(!b)return;e.stopPropagation();const j=jobs.find(x=>x.id===b.closest('[data-id]').dataset.id);if(!j)return;
   const t=`fill the application for ${j.role} at ${j.company} from my answers`;try{await navigator.clipboard.writeText(t);b.textContent='Copied. Paste it in a chat with Claude'}catch(err){b.textContent='Say: '+t}setTimeout(()=>{b.textContent='Fill application'},4000)},true);
 // Application answers: stored in the viewer's private area, so only they can read them
-const QA=[['resumeFile','Resume file to attach (where it is on your computer)'],['linkedin','LinkedIn profile URL'],['github','GitHub URL'],['portfolio','Portfolio or website'],['phone','Phone'],['location','Current city, state'],
-  ['workAuth','Legally authorized to work in the US?'],['sponsorship','Need visa sponsorship now or in the future?'],['notice','Notice period'],['startDate','Earliest start date'],
-  ['relocate','Willing to relocate?'],['workStyle','Work style preference (on-site, hybrid, remote)'],['salary','Salary expectation'],['heardFrom','How did you hear about this job?'],
+const QA=[['firstName','First name'],['lastName','Last name'],['email','Email'],['phone','Phone'],['country','Country'],['location','Current city, state'],['workAddress','Address you will work from'],['pronunciation','How to pronounce your name (optional)'],['resumeFile','Resume file to attach (where it is on your computer)'],['linkedin','LinkedIn profile URL'],['github','GitHub URL'],['website','Website'],['portfolio','Portfolio'],
+  ['workAuth','Legally authorized to work in the US?'],['sponsorship','Need visa sponsorship now or in the future?'],['notice','Notice period'],['startDate','Earliest start date (rule; the date is calculated when filling)'],
+  ['relocate','Willing to relocate?'],['workStyle','Work style preference (on-site, hybrid, remote)'],['inOffice','Open to working in an office part of the week?'],['timeline','Deadlines or timeline to mention (optional)'],['salary','Salary expectation'],['heardFrom','How did you hear about this job?'],
   ['years','Summary of your experience (years, main skills)',1],['project','A project you are proud of',1],['challenge','A hard technical problem you solved',1],['leaving','Why are you looking for a new role?',1],['cover','Short cover note',1]];
 let ansDoc=null,ansVals={},ansBuilt=false;
 function renderAnswers(){if(!ansDoc)return;$('#ansBox').hidden=false;
