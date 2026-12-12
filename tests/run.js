@@ -323,12 +323,7 @@ t('Application answers: saved privately, shown again, and each one can be copied
   const u=(await log(p)).find(x=>x[0]==='set'&&x[1]==='data/users/u_test/answers');ok(u&&u[2].values.salary==='$200k'&&u[2].values.github,'saved to '+JSON.stringify(u));ok(/Only you can see/.test(await txt(p,'#ansStatus')),'status');
   await p.click('[data-qcopy=salary]');await p.waitForTimeout(80);ok(await p.evaluate(()=>navigator.clipboard.readText())==='$200k','copy');return p});
 t('Application answers are hidden from someone with view-only access',async(b,f)=>{const p=await open(b,f,st(),{readOnly:true});ok(!(await vis(p,'#ansBox')),'shown');return p});
-t('Fill application shows only in the desktop app, on roles not yet applied with a good link, and copies the request',async(b,f)=>{
-  const js=[...JOBS.filter(j=>j.id!=='d1'),job({id:'d1',apply:'https://www.linkedin.com/jobs/search/?keywords=x'})];const p=await open(b,f,st(FULL_CFG,js),{ua:DESKTOP_UA});
-  ok(await p.$('tr[data-id="d2"] [data-act=fillapp]'),'missing on a good role');ok(!(await p.$('tr[data-id="d1"] [data-act=fillapp]')),'shown on a Check link role');
-  await p.click('tr[data-id="d2"] [data-act=fillapp]');await p.waitForTimeout(100);const c=await p.evaluate(()=>navigator.clipboard.readText());ok(/^fill the application for .+ at .+ from my answers$/.test(c),'clipboard: '+c);
-  ok(/Copied/.test(await txt(p,'tr[data-id="d2"] [data-act=fillapp]')),'label');ok(!(await log(p)).some(x=>x[1]==='jobs/d2'),'changed the role');return p});
-t('Fill application is not shown in a regular browser',async(b,f)=>{const p=await open(b,f,st());ok(!(await p.$('[data-act=fillapp]')),'shown');return p});
+t('There is no Fill application feature',async(b,f)=>{const p=await open(b,f,st(),{ua:DESKTOP_UA});ok(!(await p.$('[data-act=fillapp]')),'fill link shown');return p});
 t('Settings lists saved resumes and shows which is master and which is for target roles',async(b,f)=>{const s=st();s.cfg.targetResume='r2';s.resumes=[RESUME,{id:'r2',name:'FDE.pdf',assetId:'a2',uploaded:'2026-12-11',text:'x'}];const p=await open(b,f,s);await openCfg(p);
   ok(await p.$$eval('#rlItems .rli',e=>e.length)===2,'count');ok(/\(2\)/.test(await txt(p,'#rlSum')),'sum');const t=await txt(p,'#rlItems');ok(/Master resume/.test(t)&&/Target role resume/.test(t),'labels: '+t);
   ok(/target roles against FDE\.pdf/.test(await txt(p,'#resLine')),'res line');return p});

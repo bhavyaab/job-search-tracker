@@ -216,7 +216,6 @@ tr.flash>td{animation:flash 2.2s ease}
 .qa label{display:flex;justify-content:space-between;gap:8px;font-size:12px;font-weight:600;margin-bottom:3px}
 .qa input,.qa textarea{width:100%;font:14px Inter,sans-serif;color:var(--ink);background:var(--card);border:1px solid var(--line);border-radius:8px;padding:7px 9px}
 .qa.wide{grid-column:1/-1}.qcopy{border:0;background:none;padding:0;color:var(--mut);text-decoration:underline;text-underline-offset:3px;font:500 12px Inter,sans-serif;cursor:pointer}
-.fillapp{display:block;margin-top:5px;border:0;background:none;padding:0;color:var(--ink);text-decoration:underline;text-underline-offset:3px;font:500 12px Inter,sans-serif;cursor:pointer;text-align:left}
 </style>
 
 <header class="band pad">
@@ -280,7 +279,7 @@ tr.flash>td{animation:flash 2.2s ease}
     </div>
       
       <details class="abank" id="ansBox" hidden><summary>Application answers <span class="co">(only you can see these)</span></summary>
-        <p class="note">Answers most applications ask for. Save them once, then copy them into a form, or in the Claude desktop app press Fill application on a role and paste the request into a chat with Claude.</p>
+        <p class="note">Answers most applications ask for. Save them once, then copy them into each application.</p>
         <div id="ansList"></div><button class="save" id="ansSave" type="button">Save answers</button><span class="status" id="ansStatus" aria-live="polite"></span>
       </details>
       <h3 class="setH">Companies, roles and locations</h3>
@@ -371,7 +370,7 @@ tr.flash>td{animation:flash 2.2s ease}
     </details>
     </div>
   </div>
-<p class="ver" id="appVer">Job search tracker v0.15.2</p>
+<p class="ver" id="appVer">Job search tracker v0.16.0</p>
 </main>
 <div id="fly" hidden role="tooltip"></div>
 
@@ -420,7 +419,7 @@ function row(j){
   <td class="c-ap">${statusCell(j,ap)}</td>
   <td class="c-role"><button class="role" data-act="fly">${esc(j.role)}</button><div class="cname">${esc(j.company)}</div><div class="co">${esc(j.list==='dream'?(j.location||'Location not listed'):(/·/.test(j.posted||'')?j.posted:[j.posted,'location not listed'].filter(Boolean).join(' · ')))}</div><div class="co">Added ${esc(short(j.added))}</div>${j.ratedWith?`<div class="co">Rated against ${j.ratedWith==='target'?'target role':'master'} resume</div>`:''}<div class="tagrow">${isTarget(j)?'<span class="tag t-Target-role">Target role</span>':''}<span class="tag t-${cls(fitOf(j))}">${esc(fitOf(j)||'—')}</span></div></td>
   <td class="c-x">${esc(j.why)}</td>
-  <td class="c-x">${okUrl(j.apply)?`<a class="go" href="${esc(j.apply)}" target="_blank" rel="noopener">Apply ↗</a>`:''}${linkBadge(j)}${fillBtn(j,ap)}</td>
+  <td class="c-x">${okUrl(j.apply)?`<a class="go" href="${esc(j.apply)}" target="_blank" rel="noopener">Apply ↗</a>`:''}${linkBadge(j)}</td>
   <td class="c-notes"><textarea class="notes" rows="1" data-act="notes" placeholder="Add a note" ${canWrite?'':'readonly'} aria-label="Notes for ${esc(j.role)}">${esc(j.notes)}</textarea></td></tr>`;
 }
 const STAGES=['Recruiter screen','Hiring manager','Behavioral','Technical','System design','Onsite / loop','Offer'];
@@ -593,11 +592,6 @@ $('#locRules').addEventListener('input',e=>{const row=e.target.closest('.loc');i
   else if(k==='mode'){l.modes=[...row.querySelectorAll('[data-l=mode]:checked')].map(x=>x.value)}});
 $('#locRules').addEventListener('click',e=>{const b=e.target.closest('[data-l=del]');if(!b)return;locs.splice(+b.closest('.loc').dataset.i,1);locDirty=true;renderLocs()});
 $('#addLoc').addEventListener('click',()=>{locs.push({type:'City',value:'',modes:['On-site','Hybrid']});locDirty=true;renderLocs();const r=$('#locRules').lastElementChild;r&&r.querySelector('input')?.focus()});
-// Fill application: only in the Claude desktop app, where Claude's browser can fill the form
-const IS_DESKTOP=/Electron|Claude\//i.test(navigator.userAgent);
-const fillBtn=(j,ap)=>IS_DESKTOP&&canWrite&&ap==='Not applied'&&okUrl(j.apply)&&!BAD_LINK.test(j.apply)?'<button type="button" class="fillapp" data-act="fillapp" title="Copies a request to paste into a chat with Claude">Fill application</button>':'';
-document.addEventListener('click',async e=>{const b=e.target.closest('[data-act=fillapp]');if(!b)return;e.stopPropagation();const j=jobs.find(x=>x.id===b.closest('[data-id]').dataset.id);if(!j)return;
-  const t=`fill the application for ${j.role} at ${j.company} from my answers`;try{await navigator.clipboard.writeText(t);b.textContent='Copied. Paste it in a chat with Claude'}catch(err){b.textContent='Say: '+t}setTimeout(()=>{b.textContent='Fill application'},4000)},true);
 // Application answers: stored in the viewer's private area, so only they can read them
 const QA=[['firstName','First name'],['lastName','Last name'],['email','Email'],['phone','Phone'],['country','Country'],['location','Current city, state'],['workAddress','Address you will work from'],['pronunciation','How to pronounce your name (optional)'],['resumeFile','Resume file to attach (where it is on your computer)'],['linkedin','LinkedIn profile URL'],['github','GitHub URL'],['website','Website'],['portfolio','Portfolio'],
   ['workAuth','Legally authorized to work in the US?'],['residency','Residency or citizenship status (e.g. lawful permanent resident)'],['sponsorship','Need visa sponsorship now or in the future?'],['notice','Notice period'],['startDate','Earliest start date (rule; the date is calculated when filling)'],

@@ -7,6 +7,9 @@ Versions follow these rules:
 
 After installing a new version, say "update my job search tracker" in a new chat to bring an existing tracker page and its scheduled refresh up to date. Your data is kept.
 
+## 0.16.0
+- Removed the form-filling feature: the Fill application link and the skill that filled forms in the browser. The private Application answers bank stays, with a Copy link on each answer.
+
 ## 0.15.2
 - Answer bank adds a residency or citizenship-status answer, with which option to pick on forms.
 
