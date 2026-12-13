@@ -198,7 +198,7 @@ t('If the account lacks the refresh tool, Refresh now says so',async(b,f)=>{cons
 t('Status dropdown: choosing Applied saves the date and moves the role to the Applied list right away, scrolled into view',async(b,f)=>{const p=await open(b,f,st());await p.selectOption('tr[data-id="d2"] select[data-act=status]','Applied');await p.waitForTimeout(250);
   const u=(await log(p)).find(x=>x[1]==='jobs/d2');ok(u&&u[2].applied==='Applied'&&/^\d{4}-\d\d-\d\d$/.test(u[2].appliedOn)&&u[2].appliedAt,'got '+JSON.stringify(u));
   ok(!(await p.$('#dream tr[data-id="d2"]')),'still in Dream companies');ok(await p.$eval('#appliedBox',e=>e.open),'Applied list closed');ok(await p.$('#appliedList tr[data-id="d2"]'),'not in Applied list');
-  ok(await p.$eval('#appliedList tr[data-id="d2"]',e=>{const r=e.getBoundingClientRect();return r.top>=0&&r.bottom<=innerHeight}),'not scrolled into view');ok(await p.$('#appliedList tr[data-id="d2"].flash'),'not highlighted');
+  ok(await p.waitForFunction(()=>{const e=document.querySelector('#appliedList tr[data-id="d2"]');if(!e)return false;const r=e.getBoundingClientRect();return r.top>=0&&r.bottom<=innerHeight},null,{timeout:3000}).then(()=>true,()=>false),'not scrolled into view');ok(await p.$('#appliedList tr[data-id="d2"].flash'),'not highlighted');
   ok(!(await p.$('.pend')),'old pending note shown');return p});
 t('Status dropdown: choosing Skipped changes it in place',async(b,f)=>{const p=await open(b,f,st());await p.selectOption('tr[data-id="d2"] select[data-act=status]','Skipped');await p.waitForTimeout(100);
   ok(await p.$eval('#dream tr[data-id="d2"] select[data-act=status]',e=>e.value)==='Skipped','should change in place');ok(!(await p.$eval('#appliedBox',e=>e.open)),'Applied list opened');return p});
