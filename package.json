@@ -1,0 +1,6 @@
+{
+  "name": "job-search-tracker-tests",
+  "private": true,
+  "scripts": { "test": "node tests/run.js" },
+  "devDependencies": { "playwright": "1.49.1" }
+}

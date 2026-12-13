@@ -1,0 +1,12 @@
+{
+  "name": "bhavyaab-plugins",
+  "owner": { "name": "Bhavya Bharti" },
+  "plugins": [
+    {
+      "name": "job-search-tracker",
+      "source": "./plugins/job-search-tracker",
+      "description": "A private job search tracker page: roles matching your resume at your dream companies and in your locations, applications, interviews and scheduled or manual refreshes.",
+      "version": "0.16.0"
+    }
+  ]
+}
