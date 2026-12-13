@@ -17,3 +17,7 @@ After a new version arrives, say **"update my job search tracker"** in a new cha
 - Plugin source: `plugins/job-search-tracker`
 - Tests: `npm install && npx playwright install chromium && npm test` (every Claude service is replaced by an in-memory stand-in; nothing real is touched)
 - Releasing: bump the version in `plugins/job-search-tracker/.claude-plugin/plugin.json`, `.claude-plugin/marketplace.json`, the page's `appVer` line and the first line of `refresh-steps.md`, and add a CHANGELOG entry. The test workflow checks they all match.
+
+## License
+
+MIT. See [LICENSE](LICENSE).

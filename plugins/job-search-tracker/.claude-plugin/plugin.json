@@ -5,5 +5,14 @@
   "author": {
     "name": "Bhavya Bharti"
   },
-  "keywords": ["job search", "job tracker", "applications", "interviews", "careers"]
+  "keywords": [
+    "job search",
+    "job tracker",
+    "applications",
+    "interviews",
+    "careers"
+  ],
+  "license": "MIT",
+  "repository": "https://github.com/bhavyaab/job-search-tracker",
+  "homepage": "https://github.com/bhavyaab/job-search-tracker"
 }
