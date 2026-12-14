@@ -27,18 +27,20 @@ const JOBS=[
   job({id:'x1',role:'Platform Engineer',company:'Read AI',applied:'Rejected',rejectedOn:'2026-12-01',rejectedStage:'Technical'})];
 
 function mock(state,opt){ // runs inside the page before its script
-  const S={cfg:state.cfg,cols:{jobs:{},resumes:{},runs:{}}};(state.runs||[]).forEach(r=>S.cols.runs[r.id]={...r});state.jobs.forEach(j=>S.cols.jobs[j.id]={...j});state.resumes.forEach(r=>S.cols.resumes[r.id]={...r});
+  const S={cfg:state.cfg,cols:{jobs:{},resumes:{},runs:{},config:{}}};(state.runs||[]).forEach(r=>S.cols.runs[r.id]={...r});state.jobs.forEach(j=>S.cols.jobs[j.id]={...j});state.resumes.forEach(r=>S.cols.resumes[r.id]={...r});
+  if(state.jobIndex)S.cols.config.jobIndex={rows:state.jobIndex};
   const L={cols:{},cfg:[]};window.__log=[];window.__calls=[];
   const snapCol=n=>({docs:Object.entries(S.cols[n]).map(([id,d])=>({id,data:()=>({...d})}))});
   const snapCfg=()=>({exists:!!S.cfg,data:()=>JSON.parse(JSON.stringify(S.cfg||{}))});
   const emitCol=n=>(L.cols[n]||[]).forEach(cb=>setTimeout(()=>cb(snapCol(n)),5));if(state.answers){S.cols['data/users/u_test']={answers:{values:state.answers}}}
   const emitCfg=()=>L.cfg.forEach(cb=>setTimeout(()=>cb(snapCfg()),5));
+  window.__reads=[];
   const doc=p=>{const parts=p.split('/'),id=parts.pop(),c=parts.join('/');S.cols[c]=S.cols[c]||{};const isCfg=p==='config/settings';return{
-    onSnapshot(cb){if(isCfg){L.cfg.push(cb);setTimeout(()=>cb(snapCfg()),15)}else{const snap=()=>({exists:!!S.cols[c][id],data:()=>({...(S.cols[c][id]||{})})});(L.cols[c]=L.cols[c]||[]).push(()=>cb(snap()));setTimeout(()=>cb(snap()),15)}return()=>{}},
+    onSnapshot(cb){window.__reads.push(['doc',p]);if(isCfg){L.cfg.push(cb);setTimeout(()=>cb(snapCfg()),15)}else{const snap=()=>({exists:!!S.cols[c][id],data:()=>({...(S.cols[c][id]||{})})});(L.cols[c]=L.cols[c]||[]).push(()=>cb(snap()));setTimeout(()=>cb(snap()),15)}return()=>{}},
     async update(patch){__log.push(['update',p,patch]);if(isCfg){S.cfg={...(S.cfg||{}),...patch};emitCfg()}else{S.cols[c][id]={...S.cols[c][id],...patch};emitCol(c)}},
     async delete(){__log.push(['delete',p]);if(!isCfg){delete S.cols[c][id];emitCol(c)}},
     async set(d){__log.push(['set',p,d]);if(isCfg){S.cfg={...d};emitCfg()}else{S.cols[c][id]={...d};emitCol(c)}}}};
-  const db={doc,collection:n=>({onSnapshot(cb){(L.cols[n]=L.cols[n]||[]).push(cb);setTimeout(()=>cb(snapCol(n)),10);return()=>{}},
+  const db={doc,collection:n=>({onSnapshot(cb){window.__reads.push(['collection',n]);(L.cols[n]=L.cols[n]||[]).push(cb);setTimeout(()=>cb(snapCol(n)),10);return()=>{}},
     async add(d){const id='new'+Object.keys(S.cols[n]).length;S.cols[n][id]={...d};__log.push(['add',n,d]);emitCol(n);return{id}}})};
   const tools=(opt.tools||['fire_trigger','update_trigger']).map(name=>({name}));
   const mcp={async listTools(){if(opt.listErr)throw{code:opt.listErr,message:'x'};return{servers:opt.noServer?[]:[{server:'Claude Code Remote',authStatus:'connected',tools}]}},
@@ -155,7 +157,7 @@ t('Add, edit and remove a location row',async(b,f)=>{const p=await open(b,f,st()
   await p.click('.loc:last-child [data-l=del]');ok(await p.$$eval('.loc',e=>e.length)===n0,'not removed');return p});
 t('Location format check blocks "Portland" and accepts "Portland, OR, USA"',async(b,f)=>{const p=await open(b,f,st());await openCfg(p);
   await p.click('#addLoc');await p.fill('.loc:last-child input[data-l=value]','Portland');await p.click('#saveCfg');await p.waitForTimeout(100);
-  ok(/Not saved/.test(await txt(p,'#cfgStatus')),'should block');ok(await p.$('.loc:last-child input.bad'),'no red box');ok(!(await log(p)).some(x=>x[0]==='set'),'saved anyway');
+  ok(/Not saved/.test(await txt(p,'#cfgStatus')),'should block');ok(await p.$('.loc:last-child input.bad'),'no red box');ok(!(await log(p)).some(x=>x[0]==='set'&&x[1]==='config/settings'),'saved anyway');
   await p.fill('.loc:last-child input[data-l=value]','Portland, OR, USA');ok(!(await p.$('.loc:last-child input.bad')),'red stays');
   await p.click('#saveCfg');await p.waitForTimeout(150);ok((await log(p)).some(x=>x[0]==='set'),'not saved after fix');return p});
 t('State needs "state, country"; Remote needs a country',async(b,f)=>{const p=await open(b,f,st());await openCfg(p);
@@ -243,7 +245,23 @@ t('Interview card: stage, date, next steps and notes all save',async(b,f)=>{cons
   await p.selectOption(c+' [data-act=stage]','Technical');await p.fill(c+' [data-act=idate]','2026-12-20');await p.press(c+' [data-act=idate]','Tab');
   await p.fill(c+' [data-act=steps]','Prep system design');await p.press(c+' [data-act=steps]','Tab');await p.fill(c+' [data-act=notes]','Recruiter Sam');await p.press(c+' [data-act=notes]','Tab');await p.waitForTimeout(150);
   const l=(await log(p)).filter(x=>x[1]==='jobs/a1').map(x=>x[2]);const m=Object.assign({},...l);
-  ok(m.stage==='Technical'&&m.interviewDate==='2026-12-20'&&m.nextSteps==='Prep system design'&&m.notes==='Recruiter Sam','got '+JSON.stringify(m));return p});
+  ok(m.stage==='Technical'&&m.interviewDate==='2026-12-20'&&m.nextSteps==='Prep system design'&&m.notes==='Recruiter Sam','got '+JSON.stringify(m));
+  ok(Array.isArray(m.history)&&m.history.length>0&&m.history.some(h=>h.stage==='Technical'),'stage history missing');return p});
+t('Active interview cards add and save an HTTPS prep plan',async(b,f)=>{const p=await open(b,f,st());const c='#active [data-id="a1"]';
+  await p.click(c+' [data-act=addprep]');await p.fill(c+' [data-act=prepurl]','https://example.com/prep/a1');await p.click(c+' [data-prep-form] button[type=submit]');await p.waitForTimeout(150);
+  ok((await log(p)).some(x=>x[1]==='jobs/a1'&&x[2].prepLink==='https://example.com/prep/a1'),'prep link not saved');
+  ok(await p.$(c+' a[href="https://example.com/prep/a1"]'),'prep link not shown');return p});
+t('The page shows overall applied and recruiter-engagement counts',async(b,f)=>{const p=await open(b,f,st(FULL_CFG,[job({id:'a',applied:'Applied'}),job({id:'b',applied:'Active'}),job({id:'r',applied:'Rejected',rejectedStage:'Technical'}),job({id:'n',applied:'Rejected',rejectedStage:'Applied (no reply)'})]));
+  ok(await p.$eval('#overall',e=>e.textContent==='Overall: 4 applied · 2 engaged with recruiter'),'got '+await p.$eval('#overall',e=>e.textContent));return p});
+t('The job index renders slim rows and opens the full document on hover',async(b,f)=>{const s=st();s.jobIndex=[{id:'d2',company:'Acme',title:'Backend Engineer',status:'Not applied',added:TODAY,archived:false,list:'dream',fit:'Medium',apply:'https://example.com/job'},{id:'a1',company:'Anduril',title:'World Model Engineer',status:'Active',added:TODAY,archived:false,list:'dream',fit:'Strong match'}];
+  const p=await open(b,f,s);ok(await p.$('tr[data-id="d2"]'),'index row missing');
+  ok(!(await p.evaluate(()=>window.__reads.some(r=>r[0]==='collection'&&r[1]==='jobs'))),'listed all jobs despite index');
+  await p.hover('tr[data-id="d2"] [data-act=fly]');
+  ok(await p.waitForFunction(()=>document.querySelector('#fly')?.textContent.includes('I admire Acme'),null,{timeout:3000}).then(()=>true,()=>false),'full document did not load');return p});
+t('Missing job index migrates existing jobs without copying long fields',async(b,f)=>{const p=await open(b,f,st()),expected=JOBS.length;ok(await p.waitForFunction(n=>window.__S.cols.config.jobIndex&&window.__S.cols.config.jobIndex.rows.length===n,expected,{timeout:3000}).then(()=>true,()=>false),'index migration did not finish');
+  const rows=await p.evaluate(()=>window.__S.cols.config.jobIndex.rows);ok(rows[0].title&&rows[0].status,'missing list metadata');
+  ok(!rows.some(r=>Object.prototype.hasOwnProperty.call(r,'answer')||Object.prototype.hasOwnProperty.call(r,'notes')||Object.prototype.hasOwnProperty.call(r,'nextSteps')||Object.prototype.hasOwnProperty.call(r,'prepLink')),'copied long job fields into index');
+  ok((await p.evaluate(()=>window.__reads.filter(r=>r[0]==='collection'&&r[1]==='jobs').length))===1,'jobs were listed more than once');return p});
 t('Interview card counts down to the date',async(b,f)=>{const x=new Date(Date.now()+5*864e5);const d=`${x.getFullYear()}-${String(x.getMonth()+1).padStart(2,'0')}-${String(x.getDate()).padStart(2,'0')}`;const s=st();s.jobs.find(j=>j.id==='a1').interviewDate=d;const p=await open(b,f,s);
   ok(/In 5 days/.test(await txt(p,'#active [data-id="a1"] .when')),'got '+await txt(p,'#active [data-id="a1"] .when'));return p});
 t('Not moving forward moves an interview to the closed list, keeping the stage',async(b,f)=>{const p=await open(b,f,st());await p.click('#active [data-id="a1"] [data-act=reject]');await p.waitForTimeout(100);

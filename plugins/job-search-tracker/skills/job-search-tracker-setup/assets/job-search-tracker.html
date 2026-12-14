@@ -210,6 +210,8 @@ body.nometrics .figs,body.nometrics .tally,body.nometrics .legend{display:none}
 tr.flash>td{animation:flash 2.2s ease}
 @keyframes flash{0%,40%{background:color-mix(in srgb,var(--acc) 28%,transparent)}100%{background:transparent}}
 .lnk{font-size:11px;line-height:1.3;color:var(--mut);margin-top:4px}.lnk.warn{color:light-dark(#b42318,#ff9b8f);font-weight:600}
+.overall{font-size:11px;color:var(--mut);text-align:center;margin:22px 0 0}
+.prep{margin:8px 0}.prepform{margin:8px 0}.prepform label{display:grid;gap:4px;font-size:12px}.prepform input{min-height:36px}
 .ver{font-size:11px;color:var(--mut);text-align:center;margin:28px 0 12px}
 .abank{margin:18px 0 6px;border:1px solid var(--line);border-radius:12px;padding:12px 16px;background:var(--card)}.abank>summary{cursor:pointer;font:600 15px Outfit,sans-serif}
 .qaGrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:10px 16px;margin:10px 0 14px}
@@ -370,6 +372,7 @@ tr.flash>td{animation:flash 2.2s ease}
     </details>
     </div>
   </div>
+<p class="overall" id="overall"></p>
 <p class="ver" id="appVer">Job search tracker v{{VERSION}}</p>
 </main>
 <div id="fly" hidden role="tooltip"></div>
@@ -392,7 +395,20 @@ const normTitle=s=>' '+String(s||'').toLowerCase().replace(/[^a-z0-9+#]+/g,' ')+
 const canon=s=>normTitle(s).replace(/ software development engineer /g,' software engineer ').replace(/ (sde|swe) /g,' software engineer ').replace(/ fdse /g,' forward deployed software engineer ').replace(/ fde /g,' forward deployed engineer ').replace(/ sre /g,' site reliability engineer ').replace(/ (mle|ml) /g,' machine learning ').replace(/ front end | front-end /g,' frontend ').replace(/ back end | back-end /g,' backend ');
 const isTarget=j=>{const w=new Set(words(canon(j.role)));return targetsOf().some(t=>{const tw=words(canon(t));return tw.length&&tw.every(x=>w.has(x))})};
 const fitOf=j=>j.fit==='Target role'?'Strong match':j.fit;
-let jobs=[],filter='all',db=null,canWrite=true,cfg={};
+let jobs=[],jobIndex=[],fullJobCache=new Map(),loadingJobDocs=new Set(),hasJobIndex=false,filter='all',db=null,canWrite=true,cfg={};
+function indexRow(j){return{id:j.id,company:j.company||'',title:j.role||j.title||'',status:j.applied||j.status||'Not applied',added:j.added||'',appliedOn:j.appliedOn||'',heardOn:j.heardOn||'',updatedOn:j.updatedOn||'',payMin:j.payMin??null,payMax:j.payMax??null,archived:!!j.archived,list:j.list||'dream',fit:j.fit||'',target:!!j.target,ratedWith:j.ratedWith||'',posted:j.posted||'',location:j.location||'',apply:j.apply||'',linkNote:j.linkNote||'',linkChecked:j.linkChecked||'',why:j.why||''}}
+function loadFullJob(id,onLoad){
+  if(fullJobCache.has(id)){if(onLoad)onLoad(fullJobCache.get(id));return}
+  if(loadingJobDocs.has(id)||!db)return;
+  loadingJobDocs.add(id);
+  let stop=()=>{};
+  stop=db.doc('jobs/'+id).onSnapshot(s=>{
+    if(!s.exists){loadingJobDocs.delete(id);stop();$('#upd').textContent='This role is no longer available.';return}
+    const full={id,...s.data()};fullJobCache.set(id,full);loadingJobDocs.delete(id);stop();
+    const j=jobs.find(x=>x.id===id);if(j)Object.assign(j,full);
+    if(onLoad)onLoad(full);render();
+  },err=>{loadingJobDocs.delete(id);stop();$('#upd').textContent=err&&err.message?'Could not load role details: '+err.message:'Could not load role details.'});
+}
 const sameCo=(a,b)=>String(a||'').trim().toLowerCase()===String(b||'').trim().toLowerCase();
 const pendingApplied=j=>false; // roles marked Applied move to the Applied list right away
 const isAppRej=j=>j.applied==='Rejected'&&(j.rejectedStage?/^Applied/i.test(j.rejectedStage):!j.stage);
@@ -419,7 +435,7 @@ function row(j){
   <td class="c-ap">${statusCell(j,ap)}</td>
   <td class="c-role"><button class="role" data-act="fly">${esc(j.role)}</button><div class="cname">${esc(j.company)}</div><div class="co">${esc(j.list==='dream'?(j.location||'Location not listed'):(/·/.test(j.posted||'')?j.posted:[j.posted,'location not listed'].filter(Boolean).join(' · ')))}</div><div class="co">Added ${esc(short(j.added))}</div>${j.ratedWith?`<div class="co">Rated against ${j.ratedWith==='target'?'target role':'master'} resume</div>`:''}<div class="tagrow">${isTarget(j)?'<span class="tag t-Target-role">Target role</span>':''}<span class="tag t-${cls(fitOf(j))}">${esc(fitOf(j)||'—')}</span></div></td>
   <td class="c-x">${esc(j.why)}</td>
-  <td class="c-x">${okUrl(j.apply)?`<a class="go" href="${esc(j.apply)}" target="_blank" rel="noopener">Apply ↗</a>`:''}${linkBadge(j)}</td>
+  <td class="c-x">${okUrl(j.apply)?`<a class="go" href="${esc(j.apply)}" target="_blank" rel="noopener">Apply ↗</a>`:''}${okUrl(j.prepLink)?`<div><a class="go" href="${esc(j.prepLink)}" target="_blank" rel="noopener">Prep plan ↗</a></div>`:''}${linkBadge(j)}</td>
   <td class="c-notes"><textarea class="notes" rows="1" data-act="notes" placeholder="Add a note" ${canWrite?'':'readonly'} aria-label="Notes for ${esc(j.role)}">${esc(j.notes)}</textarea></td></tr>`;
 }
 const STAGES=['Recruiter screen','Hiring manager','Behavioral','Technical','System design','Onsite / loop','Offer'];
@@ -429,12 +445,15 @@ const short=s=>{const d=parseD(s);return d?d.getDate()+' '+d.toLocaleDateString(
 const nice=s=>{const d=parseD(s);return d?d.toLocaleDateString(undefined,{weekday:'short',month:'short',day:'numeric'}):''};
 function activeCard(j){
   const n=daysSince(j.interviewDate);const when=j.interviewDate?(n===0?'Today':n===-1?'Tomorrow':n<0?`In ${-n} days`:`${n} days ago`):'Date not set';
+  const prep=okUrl(j.prepLink)?`<div class="prep"><a class="go" href="${esc(j.prepLink)}" target="_blank" rel="noopener">Prep plan ↗</a><button class="link" type="button" data-act="editprep">Edit</button></div>`:(canWrite?'<button class="link" type="button" data-act="addprep">Add prep plan</button>':'');
   return `<article class="card" data-id="${esc(j.id)}">
   <div class="hd"><div><button class="role" data-act="fly">${esc(j.role)}</button><div class="co">${esc(j.company)}${j.appliedOn?' · applied '+esc(j.appliedOn):''}</div></div><div class="when">${esc(when)}<small>${esc(nice(j.interviewDate))}</small></div></div>
   <div class="fields"><label>Stage<select data-act="stage" ${canWrite?'':'disabled'}>${STAGES.map(s=>`<option${s===(j.stage||'Recruiter screen')?' selected':''}>${esc(s)}</option>`).join('')}</select></label>
   <label>Expected date<input type="date" data-act="idate" value="${esc(j.interviewDate)}" ${canWrite?'':'readonly'}></label></div>
   <label class="k2">Next steps<textarea class="notes" rows="2" data-act="steps" placeholder="e.g. prep 3 STAR stories, send availability" ${canWrite?'':'readonly'}>${esc(j.nextSteps)}</textarea></label>
   <label class="k2">Notes<textarea class="notes" rows="1" data-act="notes" placeholder="Recruiter name, links, feedback" ${canWrite?'':'readonly'}>${esc(j.notes)}</textarea></label>
+  ${prep}
+  <form class="prepform" data-prep-form hidden><label>Prep plan HTTPS link<input type="url" data-act="prepurl" value="${esc(j.prepLink||'')}" placeholder="https://..."></label><div class="row2"><button type="submit" class="link">Save prep plan</button><button type="button" class="link" data-act="cancelprep">Cancel</button></div></form>
   <div class="row2">${okUrl(j.apply)?`<a class="go" href="${esc(j.apply)}" target="_blank" rel="noopener">Posting ↗</a>`:''}${canWrite?'<button class="link" data-act="backapp">Back to Applied</button><button class="link" data-act="reject">Not moving forward</button>':''}</div></article>`;
 }
 function rejectedCard(j){
@@ -448,7 +467,7 @@ function appRejRow(j){const why=/no reply/i.test(j.rejectedStage||'')?'No reply 
   return `<tr data-id="${esc(j.id)}"><td class="c-role"><button class="role" data-act="fly">${esc(j.role)}</button><div class="co">${esc(j.company)}</div></td>
   <td class="c-x" style="white-space:nowrap">${esc(short(j.appliedOn)||'')}</td><td class="c-x">${esc(why)}${j.rejectedOn?'<div class="age">'+esc(short(j.rejectedOn))+'</div>':''}</td>
   <td class="c-notes"><textarea class="notes" rows="1" data-act="notes" placeholder="Add a note" ${canWrite?'':'readonly'}>${esc(j.notes)}</textarea></td>
-  <td class="c-x">${okUrl(j.apply)?`<a class="go" href="${esc(j.apply)}" target="_blank" rel="noopener">Posting ↗</a>`:''}${canWrite?' <button class="link" data-act="reapply">Reopen</button>':''}</td></tr>`}
+  <td class="c-x">${okUrl(j.apply)?`<a class="go" href="${esc(j.apply)}" target="_blank" rel="noopener">Posting ↗</a>`:''}${okUrl(j.prepLink)?`<div><a class="go" href="${esc(j.prepLink)}" target="_blank" rel="noopener">Prep plan ↗</a></div>`:''}${canWrite?' <button class="link" data-act="reapply">Reopen</button>':''}</td></tr>`}
 function appliedRow(j){
   const n=daysSince(j.appliedOn||j.added),left=n==null?null:14-n;
   return `<tr data-id="${esc(j.id)}">
@@ -456,7 +475,7 @@ function appliedRow(j){
   <td class="c-role"><button class="role" data-act="fly">${esc(j.role)}</button><div class="co">${esc(j.company)}</div></td>
   <td class="c-x" style="white-space:nowrap">${esc(j.appliedOn||j.added)}<div class="age ${left!=null&&left<=3?'old':''}">${n==null?'':(n===0?'today':n+' days ago')}${left!=null?' · '+(left>0?left+' days to hear back':'closing at next refresh'):''}</div></td>
   <td class="c-notes"><textarea class="notes" rows="1" data-act="notes" placeholder="Add a note" ${canWrite?'':'readonly'}>${esc(j.notes)}</textarea></td>
-  <td class="c-x">${okUrl(j.apply)?`<a class="go" href="${esc(j.apply)}" target="_blank" rel="noopener">Posting ↗</a>`:''}${canWrite?' <button class="link" data-act="unapply">Undo</button>':''}</td></tr>`;
+  <td class="c-x">${okUrl(j.apply)?`<a class="go" href="${esc(j.apply)}" target="_blank" rel="noopener">Posting ↗</a>`:''}${okUrl(j.prepLink)?`<div><a class="go" href="${esc(j.prepLink)}" target="_blank" rel="noopener">Prep plan ↗</a></div>`:''}${canWrite?' <button class="link" data-act="unapply">Undo</button>':''}</td></tr>`;
 }
 function renderTracked(){keepTyping(renderTrackedNow)}
 function renderTrackedNow(){
@@ -511,13 +530,17 @@ function renderNow(){
   const tracked=j=>['Applied','Active','Rejected'].includes(j.applied);
   const open=jobs.filter(j=>(j.applied||'Not applied')==='Not applied'&&!isOld(j)&&STRONG.includes(fitOf(j))).length;
   $('#nAll').textContent=jobs.filter(j=>!tracked(j)&&j.applied!=='Skipped'&&!isOld(j)).length;$('#nAp').textContent=jobs.filter(j=>j.applied==='Applied').length;$('#nAct').textContent=jobs.filter(j=>j.applied==='Active').length;$('#nOpen').textContent=open;
+  const applied=jobs.filter(j=>['Applied','Active','Rejected'].includes(j.applied)).length;
+  const engaged=jobs.filter(j=>j.applied==='Active'||(j.applied==='Rejected'&&j.rejectedStage&&!/^Applied\b/i.test(j.rejectedStage)&&!/no reply/i.test(j.rejectedStage))).length;
+  $('#overall').textContent=`Overall: ${applied} applied · ${engaged} engaged with recruiter`;
   const sorted=jobs.filter(j=>!isOld(j)).sort((a,b)=>tracked(b)-tracked(a)||STRONG.includes(fitOf(b))-STRONG.includes(fitOf(a)));
   $('#tally').innerHTML=sorted.map(j=>`<i class="${tracked(j)?'tA':((j.applied||'Not applied')==='Not applied'&&STRONG.includes(fitOf(j))?'tS':'')}"></i>`).join('');
 }
 function showFly(btn){
   const j=jobs.find(x=>x.id===btn.closest('[data-id]').dataset.id);if(!j)return;
+  if(hasJobIndex&&!fullJobCache.has(j.id)){loadFullJob(j.id,()=>showFly(btn));return}
   const f=$('#fly');
-  f.innerHTML=`<h3></h3><div class="co"></div><div class="k">Why ${esc(j.company)} + this role</div><p class="ans"></p><button class="copy" data-act="copy" hidden>Copy answer</button>${j.list==='remote'&&j.why?'<div class="k">Why it fits</div><p class="wf"></p>':''}`;
+  f.innerHTML=`<h3></h3><div class="co"></div>${okUrl(j.apply)?`<div><a class="go" href="${esc(j.apply)}" target="_blank" rel="noopener">Posting ↗</a></div>`:''}${okUrl(j.prepLink)?`<div><a class="go" href="${esc(j.prepLink)}" target="_blank" rel="noopener">Prep plan ↗</a></div>`:''}<div class="k">Why ${esc(j.company)} + this role</div><p class="ans"></p><button class="copy" data-act="copy" hidden>Copy answer</button>${j.list==='remote'&&j.why?'<div class="k">Why it fits</div><p class="wf"></p>':''}`;
   f.querySelector('h3').textContent=j.role;f.querySelector('.co').textContent=[j.company,j.location||j.posted,isTarget(j)?'Target role':'',fitOf(j)].filter(Boolean).join(' · ');
   const a=f.querySelector('.ans');f.dataset.for=j.id;a.classList.toggle('empty',!j.answer);if(j.answer){a.textContent=j.answer;f.querySelector('.copy').hidden=false}else{a.textContent=`No answer yet. Answers are written for strong matches and target roles. To get one, say "write my answer for ${j.role} at ${j.company}" in a chat with Claude.`;f.querySelector('.copy').hidden=true}
   const w=f.querySelector('.wf');if(w)w.textContent=j.why;
@@ -537,6 +560,8 @@ document.addEventListener('click',async e=>{
   if(t.dataset.act==='copy'){const j=jobs.find(x=>x.id===$('#fly').dataset.for);if(!j)return;try{await navigator.clipboard.writeText(j.answer);t.textContent='Copied'}catch(err){const r=document.createRange();r.selectNodeContents($('#fly .ans'));const s=getSelection();s.removeAllRanges();s.addRange(r);t.textContent='Selected, press Ctrl+C'}setTimeout(()=>{t.textContent='Copy answer'},1800);return}
   const host=t.closest('[data-id]');
   if(t.dataset.act==='fly'){const f=$('#fly');clearTimeout(hideT);showFly(t);f.dataset.for=host.dataset.id;return}
+  if(t.dataset.act==='addprep'||t.dataset.act==='editprep'){const form=host.querySelector('[data-prep-form]');if(form)form.hidden=false;return}
+  if(t.dataset.act==='cancelprep'){const form=host.querySelector('[data-prep-form]');if(form)form.hidden=true;return}
   if(!db||!host)return;const id=host.dataset.id,j=jobs.find(x=>x.id===id);if(!j)return;let patch=null;
   if(t.dataset.act==='ap'){const next=STATES[(STATES.indexOf(j.applied||'Not applied')+1)%3];patch={applied:next};if(next==='Applied'){patch.appliedOn=today();patch.appliedAt=new Date().toISOString()}}
   else if(t.dataset.act==='markap')patch={applied:'Applied',appliedOn:today(),appliedAt:new Date().toISOString()};
@@ -549,7 +574,36 @@ document.addEventListener('click',async e=>{
   else if(t.dataset.act==='unapply')patch={applied:'Not applied'};
   if(!patch)return;$('#fly').hidden=true;Object.assign(j,patch);render();save(id,patch);
 });
-async function save(id,patch){try{await db.doc('jobs/'+id).update(patch)}catch(err){if(err.code==='invalid_argument'){canWrite=false;render()}}}
+async function save(id,patch){try{
+  const j=jobs.find(x=>x.id===id);
+  if(j&&patch.applied&&!patch.history){
+    patch={...patch,updatedOn:today(),history:[...(Array.isArray(j.history)?j.history:[]),{date:today(),stage:patch.applied,note:''}]};
+  }else if(j&&(patch.stage||patch.interviewDate)&&!patch.history){
+    patch={...patch,history:[...(Array.isArray(j.history)?j.history:[]),{date:today(),stage:j.stage||j.applied||'Updated',note:'Stage or date updated'}]};
+  }
+  if(j&&patch.updatedOn)j.updatedOn=patch.updatedOn;
+  await db.doc('jobs/'+id).update(patch);
+  if(hasJobIndex){
+    const row=jobIndex.find(r=>r.id===id);
+    if(row){
+      const next={...row,...Object.fromEntries(Object.entries(patch).filter(([k])=>['company','title','added','appliedOn','heardOn','updatedOn','payMin','payMax','archived','list','fit','target','ratedWith','posted','location','apply','linkNote','linkChecked','why'].includes(k)))};
+      if(patch.applied)next.status=patch.applied;
+      if(patch.role)next.title=patch.role;
+      jobIndex=jobIndex.map(r=>r.id===id?next:r);
+      await db.doc('config/jobIndex').update({rows:jobIndex});
+    }
+  }
+}catch(err){if(err.code==='invalid_argument'){canWrite=false;render()}}}
+document.addEventListener('submit',async e=>{
+  if(!e.target.matches('[data-prep-form]')||!db)return;e.preventDefault();
+  const host=e.target.closest('[data-id]'),id=host&&host.dataset.id,j=jobs.find(x=>x.id===id),input=e.target.querySelector('[data-act=prepurl]');
+  const url=(input&&input.value||'').trim();
+  if(!/^https:\/\/\S+/i.test(url)){input.setCustomValidity('Enter a complete https:// link.');input.reportValidity();return}
+  input.setCustomValidity('');
+  if(j&&j.prepLink&&!confirm('Replace the existing prep plan link?'))return;
+  if(j){j.prepLink=url;renderTracked()}
+  await save(id,{prepLink:url});
+});
 document.addEventListener('change',e=>{if(e.target.dataset.act!=='outcome'||!db)return;const id=e.target.closest('[data-id]').dataset.id,j=jobs.find(x=>x.id===id);if(!j||!e.target.value)return;
   const patch=e.target.value==='heard'?{applied:'Active',stage:j.stage||'Recruiter screen',heardOn:today()}:{applied:'Rejected',rejectedOn:today(),rejectedStage:'Applied'};
   Object.assign(j,patch);render();save(id,patch)});
@@ -744,7 +798,27 @@ render();
     $('#resFile').addEventListener('change',onUp);$('#tFile').addEventListener('change',onUp);$('#upFile').addEventListener('change',onUp);
   }
   db.collection('resumes').onSnapshot(s=>{resumes=s.docs.map(d=>({id:d.id,...d.data()}));renderResume();renderSetup();renderRefresh()},()=>{});
-  db.collection('jobs').onSnapshot(s=>{jobs=s.docs.map(d=>({id:d.id,...d.data()}));render()},()=>{$('#upd').textContent='Could not load roles right now.'});
+  let migrationStarted=false;
+  const loadIndex=s=>{
+    if(s.exists){
+      const d=s.data(),rows=Array.isArray(d.rows)?d.rows:[];
+      hasJobIndex=true;jobIndex=rows.map(r=>({...r}));
+      jobs=rows.map(r=>{const id=r.id;return{id,...(fullJobCache.get(id)||{}),...r,role:r.title,applied:r.status}}).filter(j=>j.id);
+      render();return;
+    }
+    if(migrationStarted)return;
+    migrationStarted=true;
+    let stop=()=>{};
+    stop=db.collection('jobs').onSnapshot(async snap=>{
+      stop();
+      const full=snap.docs.map(d=>({id:d.id,...d.data()}));
+      const rows=full.map(indexRow);
+      jobs=full;jobIndex=rows;full.forEach(j=>fullJobCache.set(j.id,j));render();
+      try{await db.doc('config/jobIndex').set({rows});hasJobIndex=true}
+      catch(err){$('#upd').textContent=err&&err.message?'Could not create job index: '+err.message:'Could not create job index.'}
+    },err=>{$('#upd').textContent=err&&err.message?'Could not load existing roles for index migration: '+err.message:'Could not load existing roles for index migration.'});
+  };
+  db.doc('config/jobIndex').onSnapshot(loadIndex,err=>{$('#upd').textContent=err&&err.message?'Could not load job index: '+err.message:'Could not load job index.'});
   db.doc('config/settings').onSnapshot(s=>{cfg=s.exists?{...s.data()}:{};cfg.__loaded=true;const ae=document.activeElement;
     if(ae!==$('#dreamList'))$('#dreamList').value=(cfg.dreamCompanies||[]).join('\n');
     if(ae!==$('#skipList'))$('#skipList').value=(cfg.skipCompanies||[]).join('\n');

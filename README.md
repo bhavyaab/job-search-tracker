@@ -2,6 +2,10 @@
 
 A private job search tracker page that lists roles matching your resume at your dream companies and in your locations, tracks applications and interviews, and refreshes on a schedule (paid plans) or when you ask (any plan).
 
+## Your data stays in your account
+
+The plugin has no server. Your tracker, resume and job data are stored only in your own Claude account; nothing is sent to the plugin's author or shared with anyone. Details: [Privacy](plugins/job-search-tracker/PRIVACY.md).
+
 ## Install
 
 In Claude, open **Customize → Plugins → Add → Add marketplace** and enter `bhavyaab/job-search-tracker`. Then add **Job search tracker**. New versions arrive from here, so you don't need to upload files.

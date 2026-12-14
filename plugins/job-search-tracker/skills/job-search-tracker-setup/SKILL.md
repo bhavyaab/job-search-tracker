@@ -20,6 +20,8 @@ Refresh now stays off until the first four are done (in manual mode, the first t
 
 The page template is `assets/job-search-tracker.html` in this skill's folder. The refresh instructions are `${CLAUDE_PLUGIN_ROOT}/skills/job-search-tracker-refresh/references/refresh-steps.md`. The plugin version is the `version` field in `${CLAUDE_PLUGIN_ROOT}/.claude-plugin/plugin.json`, the only place it is kept; wherever a file has `{{VERSION}}`, replace it with that value.
 
+The refresh builds a slim `config/jobIndex` document with one row per job (id, company, title, status, added, applied, heard, updated, payMin, payMax, archived). It does not store prep plans, answers, notes or next steps in the index. Also keep `config/seen` and the resume summary in `config/settings`; they keep refreshes small. On first use, if `config/jobIndex` is missing, read the existing `jobs` collection once, build the index safely, and do not overwrite live job records.
+
 ## Requirements
 
 This needs the Artifact tool (with the `db`, `user` and `assets` capabilities) and the ArtifactData tool. Load them with ToolSearch if they are deferred. If either is not available, say so plainly and stop: the tracker cannot work without them.

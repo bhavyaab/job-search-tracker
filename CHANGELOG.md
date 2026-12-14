@@ -7,6 +7,12 @@ Versions follow these rules:
 
 After installing a new version, say "update my job search tracker" in a new chat to bring an existing tracker page and its scheduled refresh up to date. Your data is kept.
 
+## 0.17.0
+- Reduced refresh usage by reading a slim job index and only opening full job records when needed.
+- Added saved prep-plan links to active interview cards and job lists.
+- Added a small overall application and recruiter-engagement count to the page.
+- Added per-run refresh statistics and 30-day seen-posting tracking.
+
 ## 0.16.0
 - Removed the form-filling feature: the Fill application link and the skill that filled forms in the browser. The private Application answers bank stays, with a Copy link on each answer.
 

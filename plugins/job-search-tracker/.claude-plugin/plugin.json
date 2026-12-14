@@ -1,6 +1,6 @@
 {
   "name": "job-search-tracker",
-  "version": "0.16.0",
+  "version": "0.17.0",
   "description": "A personal job search tracker: a private page that lists roles matching your resume at dream companies and new openings every day, tracks applications and active interviews, and refreshes on a schedule you set.",
   "author": {
     "name": "Bhavya Bharti"

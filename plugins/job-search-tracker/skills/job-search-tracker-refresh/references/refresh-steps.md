@@ -1,6 +1,31 @@
 (Refresh steps v{{VERSION}})
 Refresh the job search tracker page at {{ARTIFACT_URL}}. The page reads everything from its database, so update only the database with the ArtifactData tool (load it with ToolSearch "select:ArtifactData"); never republish the page. Use WebSearch and WebFetch for research. A run may be started by the schedule, by the page's "Refresh now" button, or by the owner in chat; do the same full refresh every time. Do the work yourself, one step after another; do not start subagents.
 
+TOKEN-SAVER DATA RULES
+- These rules take precedence over any later step that says to list jobs or resumes. Read config/settings and config/jobIndex only. Open a full jobs/<id> document only when that job must change or the user opens it in the page.
+- config/jobIndex is a slim list: id, company, title, status (the jobs doc's applied), added, appliedOn, heardOn, updatedOn, payMin, payMax, archived, plus the lightweight list-rendering fields list, fit, target, ratedWith, posted, location, apply, linkNote, linkChecked, and the short why. Never put prepLink, answer, notes or nextSteps in it.
+- If config/jobIndex is missing, list every existing job once, build and save the index, then continue. This migration is one-time and must preserve every existing job field.
+- config/seen contains company, posting id or URL, and date. Expire entries after 30 days. Skip postings already seen unless their contents changed and they deserve a fresh check.
+- In config/settings, maintain resumeSummary as about 300 words. Rewrite it only when the resume changes; refresh reads it instead of re-reading full resume text.
+- Search snippets and seen entries first. Pre-filter title, location and pay before fetching a posting. Default page fetches to 8 per run; use config/settings.fetchLimit when a positive integer is set.
+- Use 1-2 lines of why on added roles. Do not add rating dimensions or scores.
+- Write one run document in runs/<YYYY-MM-DDTHH-MM> with runAt, jobsRead, charsRead, searches, fetches, newRoles, archived, tokensEstimate (charactersRead / 4; an estimate only, excluding reasoning and writing), and note. Keep about 60 runs and delete older documents.
+- Add the same stats line to lastRunSummary.
+- Keep status in the applied field on each jobs/<id> document. Applied/Active/Rejected rows change only under the no-reply rule; never un-skip a Skipped row.
+- Optional fields on jobs: payMin, payMax, companyJobId, workStyle, closedOn, postingFacts, history (date, stage, note on every status change), prepLink.
+- Never overwrite prepLink. Save a prep plan URL only when Claude creates or chooses one; ask before replacement.
+- If config/settings is missing, use no dream or skip companies, default locations, and fetchLimit 8; create settings and state that the lists are empty.
+- If no resume exists, add nothing and say upload a resume in the summary.
+- If resumeSummary is missing and a resume exists, read the resume once, write about 300 words, and continue.
+- If config/seen is missing, treat it as empty and create it. Seen entries expire after 30 days.
+- If config/jobIndex is missing and jobs are empty, create an empty index with no full read. If jobs exist, read existing jobs once in batches and build only the index fields.
+- If index and jobs disagree, add a missing index row or remove only the orphan index row; never delete a job document because of the index.
+- Existing documents need ifVersion. New documents may be written without ifVersion.
+- For housekeeping, use only index rows. Open a full job doc only when changing it, make the smallest patch possible, and update that job's index row only when an indexed field changed. Do not query or list the full jobs collection after migration.
+- Resume matching reads settings.resumeSummary. Read full resume text only if this summary is missing/stale or when writing an answer. Do not re-rate existing roles just because the summary is present.
+- Keep all the existing search, location, fit, link-verification, no-apply, OpenAI-paused, and privacy rules below. Shortlist and pre-filter before fetching, with no more than the configured fetch limit.
+- The page list uses the lightweight fields in the index. On opening a role, the page reads its full job document for answer, notes, nextSteps and prepLink; prepLink remains excluded from the index.
+
 TIME LIMIT PER SOURCE. Spend at most about 15 page fetches on any one company or search. If a site won't load or returns nothing usable after 2 tries, treat it as unread this run (add nothing for it, leave its existing docs as they are, name it in the summary) and move on. Always leave enough time to finish STEP 5, including writing lastRunAt and lastRunSummary.
 
 DATA MODEL

@@ -42,6 +42,7 @@ Every shared value (a version, a name, a URL, a setting, a list) is set in exact
 - **Handle errors.** Fail with a clear message; never fail silently.
 - **Keep docs in step.** When behaviour changes, update `README.md`, the skill's `SKILL.md` and `CHANGELOG.md` in the same commit.
 - **Security and privacy.** No secrets, tokens, passwords, or personal data (phone, email, home address, residency, a user's tracker data) in the repository, tests or commit messages. Test data is made up (for example "Jane Doe").
+- **Users' data stays in their own Claude account.** Never add analytics, tracking, a server, or a call that sends resume, settings, roles or notes outside the user's account. List every new outside service in `plugins/job-search-tracker/PRIVACY.md`.
 - **Product rule.** The plugin and tracker never apply to jobs or submit anything on the user's behalf. Do not add features that do.
 
 ## Tests
