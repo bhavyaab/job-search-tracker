@@ -7,6 +7,10 @@ const PAGES=Object.fromEntries(Object.entries({mine:[path.join(ROOT,'job-tracker
   plugin:[path.join(ROOT,'plugin/job-search-tracker/skills/job-search-tracker-setup/assets/job-search-tracker.html'),path.join(ROOT,'plugins/job-search-tracker/skills/job-search-tracker-setup/assets/job-search-tracker.html')]})
   .map(([k,c])=>[k,c.find(f=>fs.existsSync(f))]).filter(([k,f])=>f));
 
+// The version lives only in plugin.json; like the setup skill, fill {{VERSION}} from it before serving the page.
+const VERSION=require(path.join(ROOT,fs.existsSync(path.join(ROOT,'plugins'))?'plugins':'plugin','job-search-tracker/.claude-plugin/plugin.json')).version;
+const fill=s=>s.split('{{VERSION}}').join(VERSION);
+
 const RESUME={id:'r1',name:'Resume.pdf',assetId:'a1',uploaded:'2026-12-10',text:'Backend engineer'};
 const dayStr=n=>{const x=new Date(Date.now()-n*864e5);return `${x.getFullYear()}-${String(x.getMonth()+1).padStart(2,'0')}-${String(x.getDate()).padStart(2,'0')}`};
 const TODAY=dayStr(0);
@@ -58,7 +62,7 @@ async function open(b,file,state,opt={},vp={width:1100,height:900},scheme='light
   await p.route(/fonts\.(googleapis|gstatic)/,r=>r.abort());
   await p.route('http://localhost:5173/**',r=>{const u=r.request().url();
     if(u.includes('/_blob/'))return r.fulfill({body:'# Jane Doe\nBackend **engineer**\n- Built APIs\n[site](https://example.com) [bad](javascript:alert(1))\n<script>window.__xss=1</script>',contentType:'text/markdown'});
-    return r.fulfill({body:fs.readFileSync(file,'utf8'),contentType:'text/html; charset=utf-8'})});
+    return r.fulfill({body:fill(fs.readFileSync(file,'utf8')),contentType:'text/html; charset=utf-8'})});
   await p.addInitScript({content:`(${mock.toString()})(${JSON.stringify(state)},${JSON.stringify(opt)})`});
   await p.coverage.startJSCoverage({resetOnNavigation:false,reportAnonymousScripts:false});p.__cov=true;
   await p.goto('http://localhost:5173/');await p.waitForTimeout(450);return p;
@@ -125,7 +129,9 @@ t('View a Word resume shows it formatted, with unsafe parts removed',async(b,f)=
   const h=await p.$eval('#resView',e=>e.innerHTML);ok(/<h1>Word CV<\/h1>/.test(h),'not formatted');ok(!/onclick|javascript:|<img/.test(h),'unsafe kept: '+h);return p});
 t('View a plain-text resume shows its text',async(b,f)=>{const s=st();s.resumes=[{...RESUME,name:'cv.txt'}];const p=await open(b,f,s);await openCfg(p);await p.click('#rlItems [data-rview]');await p.waitForTimeout(300);
   ok(/Jane Doe/.test(await p.$eval('#resView pre',e=>e.textContent)),'text');return p});
-t('If the resume file can\'t be loaded, the saved text is shown instead',async(b,f)=>{const s=st();s.resumes=[{...RESUME,name:'cv.pdf',text:'Saved text'}];const p=await open(b,f,s);await openCfg(p);await p.click('#rlItems [data-rview]');await p.waitForTimeout(400);
+t('If the resume file can\'t be loaded, the saved text is shown instead',async(b,f)=>{const s=st();s.resumes=[{...RESUME,name:'cv.pdf',text:'Saved text'}];const p=await open(b,f,s);await openCfg(p);
+  await p.route('https://cdnjs.cloudflare.com/ajax/libs/pdf.js/**',r=>r.abort());await p.click('#rlItems [data-rview]');
+  await p.waitForFunction(()=>{const n=document.querySelector('#resView .note');return n&&n.textContent.includes('file itself could not be shown')},null,{timeout:3000});
   ok(/Saved text/.test(await txt(p,'#resView')),'fallback');return p});
 
 // ---------- Settings: lists ----------
@@ -200,6 +206,7 @@ t('Status dropdown: choosing Applied saves the date and moves the role to the Ap
   ok(!(await p.$('#dream tr[data-id="d2"]')),'still in Dream companies');ok(await p.$eval('#appliedBox',e=>e.open),'Applied list closed');ok(await p.$('#appliedList tr[data-id="d2"]'),'not in Applied list');
   ok(await p.waitForFunction(()=>{const e=document.querySelector('#appliedList tr[data-id="d2"]');if(!e)return false;const r=e.getBoundingClientRect();return r.top>=0&&r.bottom<=innerHeight},null,{timeout:3000}).then(()=>true,()=>false),'not scrolled into view');ok(await p.$('#appliedList tr[data-id="d2"].flash'),'not highlighted');
   ok(!(await p.$('.pend')),'old pending note shown');return p});
+t('Version stamp shows the version from plugin.json',async(b,f)=>{const p=await open(b,f,st());if(f.endsWith('job-tracker.html'))return p;const v=await p.$eval('#appVer',e=>e.textContent);ok(v==='Job search tracker v'+VERSION,'got '+v);return p});
 t('Status dropdown: choosing Skipped changes it in place',async(b,f)=>{const p=await open(b,f,st());await p.selectOption('tr[data-id="d2"] select[data-act=status]','Skipped');await p.waitForTimeout(100);
   ok(await p.$eval('#dream tr[data-id="d2"] select[data-act=status]',e=>e.value)==='Skipped','should change in place');ok(!(await p.$eval('#appliedBox',e=>e.open)),'Applied list opened');return p});
 t('Back to Applied undoes Heard back',async(b,f)=>{const p=await open(b,f,st());await p.click('#active [data-id="a1"] [data-act=backapp]');await p.waitForTimeout(100);

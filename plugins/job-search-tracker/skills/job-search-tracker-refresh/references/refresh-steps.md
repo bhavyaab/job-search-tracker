@@ -1,4 +1,4 @@
-(Refresh steps v0.16.0)
+(Refresh steps v{{VERSION}})
 Refresh the job search tracker page at {{ARTIFACT_URL}}. The page reads everything from its database, so update only the database with the ArtifactData tool (load it with ToolSearch "select:ArtifactData"); never republish the page. Use WebSearch and WebFetch for research. A run may be started by the schedule, by the page's "Refresh now" button, or by the owner in chat; do the same full refresh every time. Do the work yourself, one step after another; do not start subagents.
 
 TIME LIMIT PER SOURCE. Spend at most about 15 page fetches on any one company or search. If a site won't load or returns nothing usable after 2 tries, treat it as unread this run (add nothing for it, leave its existing docs as they are, name it in the summary) and move on. Always leave enough time to finish STEP 5, including writing lastRunAt and lastRunSummary.

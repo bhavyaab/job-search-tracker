@@ -14,11 +14,10 @@ jobs:
       - run: npm install
       - run: npx playwright install --with-deps chromium
       - run: npm test
-      - name: Check versions match
+      - name: Check plugin.json is the only version source
         run: |
           P=$(node -p "require('./plugins/job-search-tracker/.claude-plugin/plugin.json').version")
-          M=$(node -p "require('./.claude-plugin/marketplace.json').plugins[0].version")
-          grep -q "Job search tracker v$P" plugins/job-search-tracker/skills/job-search-tracker-setup/assets/job-search-tracker.html
-          head -1 plugins/job-search-tracker/skills/job-search-tracker-refresh/references/refresh-steps.md | grep -q "v$P"
           grep -q "## $P" CHANGELOG.md
-          test "$P" = "$M"
+          grep -qF 'Job search tracker v{{VERSION}}' plugins/job-search-tracker/skills/job-search-tracker-setup/assets/job-search-tracker.html
+          head -1 plugins/job-search-tracker/skills/job-search-tracker-refresh/references/refresh-steps.md | grep -qF '(Refresh steps v{{VERSION}})'
+          node -e "process.exit(require('./.claude-plugin/marketplace.json').plugins.some(p=>'version' in p)?1:0)"
