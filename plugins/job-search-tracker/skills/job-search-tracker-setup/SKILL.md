@@ -18,7 +18,7 @@ The page does the setup itself. Opened for the first time, it shows a "Set up yo
 
 Refresh now stays off until the first four are done (in manual mode, the first three, then the user asks Claude to refresh). The job lists stay hidden until the first refresh finishes. So do not ask the user for companies, roles, locations or times in chat; they enter them on the page.
 
-The page template is `assets/job-search-tracker.html` in this skill's folder. The refresh instructions are `${CLAUDE_PLUGIN_ROOT}/skills/job-search-tracker-refresh/references/refresh-steps.md`.
+The page template is `assets/job-search-tracker.html` in this skill's folder. The refresh instructions are `${CLAUDE_PLUGIN_ROOT}/skills/job-search-tracker-refresh/references/refresh-steps.md`. The plugin version is the `version` field in `${CLAUDE_PLUGIN_ROOT}/.claude-plugin/plugin.json`, the only place it is kept; wherever a file has `{{VERSION}}`, replace it with that value.
 
 ## Requirements
 
@@ -30,7 +30,7 @@ If the user already has a tracker (they paste its link, or the Artifact tool's `
 
 ## Updating an existing tracker to the latest design
 
-When the user says "update my job search tracker" (or asks to get the new design after updating the plugin), do not build a new tracker. Find their tracker (a link they paste, or the Artifact tool's `list` action, title "Job search tracker"). Read it with the Artifact tool, then republish `assets/job-search-tracker.html` to its URL, unchanged, as the new version. Omit `capabilities` so the page keeps the ones it has. If the publish is refused because a newer version exists, publish the template again to the same URL; the user's data lives in the page's database, not in the page, so nothing is lost. Do not touch the database or the scheduled task. If the scheduled task's prompt came from an older plugin version, `update_trigger` its prompt with the current `refresh-steps.md` (with `{{ARTIFACT_URL}}` filled in). VERSIONS: the page shows its version at the bottom ("Job search tracker v…", element id appVer) and the scheduled task's prompt starts with "(Refresh steps v…)". Compare both with this plugin's versions (the template's appVer line and the first line of refresh-steps.md). Republish the page only if its version is older, and update the task's prompt only if its version is older or missing; say which ones you updated, with old and new version numbers. Then tell the user in one line that the page now has the latest design and their data is unchanged. Then offer, in one short question, to pin it to their sidebar if they want it one click away; pin it with the Artifact tool's `pin` action if they say yes.
+When the user says "update my job search tracker" (or asks to get the new design after updating the plugin), do not build a new tracker. Find their tracker (a link they paste, or the Artifact tool's `list` action, title "Job search tracker"). Read it with the Artifact tool, then republish `assets/job-search-tracker.html` to its URL, with only `{{VERSION}}` filled in, as the new version. Omit `capabilities` so the page keeps the ones it has. If the publish is refused because a newer version exists, publish the template again to the same URL; the user's data lives in the page's database, not in the page, so nothing is lost. Do not touch the database or the scheduled task. If the scheduled task's prompt came from an older plugin version, `update_trigger` its prompt with the current `refresh-steps.md` (with `{{ARTIFACT_URL}}` and `{{VERSION}}` filled in). VERSIONS: the page shows its version at the bottom ("Job search tracker v…", element id appVer) and the scheduled task's prompt starts with "(Refresh steps v…)". Compare both with this plugin's version from plugin.json. Republish the page only if its version is older, and update the task's prompt only if its version is older or missing; say which ones you updated, with old and new version numbers. Then tell the user in one line that the page now has the latest design and their data is unchanged. Then offer, in one short question, to pin it to their sidebar if they want it one click away; pin it with the Artifact tool's `pin` action if they say yes.
 
 ## Steps
 
@@ -51,7 +51,7 @@ A project keeps all job search chats and the scheduled refresh runs together. A 
 ### 1. Publish the page
 
 1. Load the `artifact-capabilities` skill if it is listed, and follow its rules.
-2. Copy `assets/job-search-tracker.html` into the working directory unchanged. Publish it with the Artifact tool as a new artifact, title "Job search tracker", icon "briefcase", with these capabilities:
+2. Copy `assets/job-search-tracker.html` into the working directory and replace `{{VERSION}}` with the plugin version; change nothing else. Publish it with the Artifact tool as a new artifact, title "Job search tracker", icon "briefcase", with these capabilities:
 
    ```json
    {"db": {}, "user": {}, "assets": {}, "mcp": {"servers": [{"server": "Claude Code Remote", "tools": ["fire_trigger", "update_trigger"]}]}}
@@ -66,7 +66,7 @@ A project keeps all job search chats and the scheduled refresh runs together. A 
 
 Skip this step in manual mode.
 
-1. Read `refresh-steps.md` and replace `{{ARTIFACT_URL}}` with the artifact URL.
+1. Read `refresh-steps.md` and replace `{{ARTIFACT_URL}}` with the artifact URL and `{{VERSION}}` with the plugin version.
 2. Call `create_trigger` with:
    - name: "Job search tracker refresh"
    - prompt: the filled-in refresh steps
