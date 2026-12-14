@@ -14,6 +14,7 @@ After a new version arrives, say **"update my job search tracker"** in a new cha
 
 ## Develop
 
+- Rules for anyone changing this repository, people or coding agents: [AGENTS.md](AGENTS.md)
 - Plugin source: `plugins/job-search-tracker`
 - Tests: `npm install && npx playwright install chromium && npm test` (every Claude service is replaced by an in-memory stand-in; nothing real is touched)
 - Releasing: change `version` in `plugins/job-search-tracker/.claude-plugin/plugin.json` (the only place it is kept) and add a `## X.Y.Z` section to CHANGELOG.md. The page and the refresh steps say `{{VERSION}}`, which setup fills in from plugin.json; the test workflow checks this.
