@@ -10,6 +10,10 @@ description: Refreshes a job search tracker page now, finding new matching roles
 3. If the user asked from chat, end with the one-line summary the steps describe and say the page updates on its own.
 4. If this chat already had a long conversation before the refresh, add one line: starting a new chat for each refresh uses less of their Claude usage.
 
+## Saving prep plans
+
+When Claude creates or selects a prep plan for a role, save the plan's HTTPS URL to that job's `prepLink` field with an update pinned to the job document's version. Never overwrite an existing `prepLink`; if the page or user asks for a replacement, ask first.
+
 ## Writing one answer
 
 When the user asks for the "why this company + this role" answer for one role ("write my answer for <role> at <company>"), find that row in the tracker's jobs collection, read the resume it was rated against (ratedWith; full text), fetch the posting, and write the answer exactly as STEP 4 of the refresh steps describes. Save it to that row's `answer` with an "update" pinned to its version, show it in chat, and change nothing else.

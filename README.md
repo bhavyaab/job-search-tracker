@@ -2,6 +2,10 @@
 
 A private job search tracker page that lists roles matching your resume at your dream companies and in your locations, tracks applications and interviews, and refreshes on a schedule (paid plans) or when you ask (any plan).
 
+## Your data stays in your account
+
+The plugin has no server. Your tracker, resume and job data are stored only in your own Claude account; nothing is sent to the plugin's author or shared with anyone. Details: [Privacy](plugins/job-search-tracker/PRIVACY.md).
+
 ## Install
 
 In Claude, open **Customize → Plugins → Add → Add marketplace** and enter `bhavyaab/job-search-tracker`. Then add **Job search tracker**. New versions arrive from here, so you don't need to upload files.
@@ -14,6 +18,7 @@ After a new version arrives, say **"update my job search tracker"** in a new cha
 
 ## Develop
 
+- Rules for anyone changing this repository, people or coding agents: [AGENTS.md](AGENTS.md)
 - Plugin source: `plugins/job-search-tracker`
 - Tests: `npm install && npx playwright install chromium && npm test` (every Claude service is replaced by an in-memory stand-in; nothing real is touched)
 - Releasing: change `version` in `plugins/job-search-tracker/.claude-plugin/plugin.json` (the only place it is kept) and add a `## X.Y.Z` section to CHANGELOG.md. The page and the refresh steps say `{{VERSION}}`, which setup fills in from plugin.json; the test workflow checks this.

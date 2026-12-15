@@ -2,6 +2,8 @@
 
 A personal job search tracker that runs inside Claude.
 
+**Your data stays in your account.** The plugin has no server: your tracker, resume and job data are stored only in your own Claude account and are never sent to the plugin's author or shared. See [PRIVACY.md](PRIVACY.md).
+
 ## What you get
 
 - **A private page** with:
