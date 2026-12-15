@@ -1,5 +1,5 @@
 (Refresh steps v{{VERSION}})
-Refresh the job search tracker page at {{ARTIFACT_URL}}. The page reads everything from its database, so update only the database with the ArtifactData tool (load it with ToolSearch "select:ArtifactData"); never republish the page. Use WebSearch and WebFetch for research. A run may be started by the schedule, by the page's "Refresh now" button, or by the owner in chat; do the same full refresh every time. Do the work yourself, one step after another; do not start subagents.
+Refresh the job search tracker page at {{ARTIFACT_URL}}. Use the available `db_*` tools to read and update the page's database; find the needed database tools with ToolSearch if they are deferred. Never republish the page during a refresh. Use WebSearch and WebFetch for research. A run may be started by the schedule, by the page's "Refresh now" button, or by the owner in chat; do the same full refresh every time. Do the work yourself, one step after another; do not start subagents.
 
 TOKEN-SAVER DATA RULES
 - These rules take precedence over any later step that says to list jobs or resumes. Read config/settings and config/jobIndex only. Open a full jobs/<id> document only when that job must change or the user opens it in the page.
@@ -19,7 +19,7 @@ TOKEN-SAVER DATA RULES
 - If resumeSummary is missing and a resume exists, read the resume once, write about 300 words, and continue.
 - If config/seen is missing, treat it as empty and create it. Seen entries expire after 30 days.
 - If config/jobIndex is missing and jobs are empty, create an empty index with no full read. If jobs exist, read existing jobs once in batches and build only the index fields.
-- If index and jobs disagree, add a missing index row or remove only the orphan index row; never delete a job document because of the index.
+- If index and jobs disagree, add a missing index row when the job is encountered; if opening an indexed job confirms that its full document is missing, remove only that orphan index row. During one-time migration, the jobs collection is canonical. Never delete a job document because of the index.
 - Existing documents need ifVersion. New documents may be written without ifVersion.
 - For housekeeping, use only index rows. Open a full job doc only when changing it, make the smallest patch possible, and update that job's index row only when an indexed field changed. Do not query or list the full jobs collection after migration.
 - Resume matching reads settings.resumeSummary. Read full resume text only if this summary is missing/stale or when writing an answer. Do not re-rate existing roles just because the summary is present.

@@ -24,7 +24,7 @@ The refresh builds a slim `config/jobIndex` document with one row per job (id, c
 
 ## Requirements
 
-This needs the Artifact tool (with the `db`, `user` and `assets` capabilities) and the ArtifactData tool. Load them with ToolSearch if they are deferred. If either is not available, say so plainly and stop: the tracker cannot work without them.
+This needs the Artifact tool (with the `db`, `user` and `assets` capabilities) and the `db_*` database tools. Find the database tools with ToolSearch if they are deferred. If either is not available, say so plainly and stop: the tracker cannot work without them.
 
 The scheduled task tools (`create_trigger`) are needed only for automatic refreshes. Search for them with ToolSearch. If they are not available, or `create_trigger` fails because the user's plan does not include scheduled tasks, use **manual mode**: still build the tracker, skip the scheduled task, and refreshes run when the user says "refresh my job search tracker" in a chat. Never stop setup just because scheduled tasks are missing.
 
@@ -79,7 +79,7 @@ Skip this step in manual mode.
 
 ### 3. Link the task to the page
 
-With ArtifactData, `set` collection `config`, doc `settings` (it does not exist yet, so no if_version) to `{"triggerId": "<the new task's id>"}`. Write nothing else: every other setting starts empty, and the page's checklist fills it in.
+Use the appropriate `db_*` tool to set collection `config`, doc `settings` (it does not exist yet, so no if_version) to `{"triggerId": "<the new task's id>"}`. Write nothing else: every other setting starts empty, and the page's checklist fills it in.
 
 In manual mode, write `{"manual": true}` instead. The page then shows the schedule controls turned off, marked "not on your Claude plan", and shows how to refresh from chat.
 

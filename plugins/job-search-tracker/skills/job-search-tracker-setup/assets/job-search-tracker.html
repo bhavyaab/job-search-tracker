@@ -403,7 +403,11 @@ function loadFullJob(id,onLoad){
   loadingJobDocs.add(id);
   let stop=()=>{};
   stop=db.doc('jobs/'+id).onSnapshot(s=>{
-    if(!s.exists){loadingJobDocs.delete(id);stop();$('#upd').textContent='This role is no longer available.';return}
+    if(!s.exists){
+      loadingJobDocs.delete(id);stop();jobs=jobs.filter(j=>j.id!==id);jobIndex=jobIndex.filter(j=>j.id!==id);render();
+      db.doc('config/jobIndex').update({rows:jobIndex}).then(()=>{$('#upd').textContent='Removed a stale role from the job index.'},err=>{$('#upd').textContent=err&&err.message?'Could not remove a stale index entry: '+err.message:'Could not remove a stale index entry.'});
+      return;
+    }
     const full={id,...s.data()};fullJobCache.set(id,full);loadingJobDocs.delete(id);stop();
     const j=jobs.find(x=>x.id===id);if(j)Object.assign(j,full);
     if(onLoad)onLoad(full);render();
